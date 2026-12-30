@@ -1,5 +1,7 @@
 # InvoicePilot
 
+[العربية](README.ar.md) · English edition
+
 <!-- DS9-discovery -->
 **Invoicing and billing software — source code and local demo.**
 
