@@ -1,5 +1,11 @@
 # InvoicePilot
 
+<!-- DS9-discovery -->
+**Invoicing and billing software — source code and local demo.**
+
+Customer invoicing, invoice totals and payment-status tracking. Explore the documented setup, workflow and scope before adapting it; local portfolio MVP, not a hosted production service.
+<!-- /DS9-discovery -->
+
 <!-- DS9-visitor-intro -->
 **Follow an invoice from draft to payment state.**
 
