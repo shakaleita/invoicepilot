@@ -1,5 +1,16 @@
 # InvoicePilot
 
+<!-- DS9-visitor-intro -->
+**Follow an invoice from draft to payment state.**
+
+Explore customer records, invoice totals and payment status transitions. Review the documented arithmetic and operational limits before real financial use.
+
+[Explore the demo instructions](#local-development) · [Source ZIP](https://github.com/shakaleita/invoicepilot/archive/refs/heads/main.zip) · [DS9 engineering portfolio](https://github.com/shakaleita)
+
+**Start with synthetic data on your own machine.** Read the setup and security limitations below before running or adapting the software. If the project is useful, star the repository and share a reproducible suggestion for improvement.
+<!-- /DS9-visitor-intro -->
+
+
 **Finance / Billing** · Python · FastAPI · SQLite · Portfolio case study
 
 > A FastAPI invoicing service with customers, invoice line items, tax calculations and payment status.
