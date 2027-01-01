@@ -105,6 +105,7 @@ def create_invoice(invoice:Invoice):
 def update_status(invoice_id:int,payload:Status):
     if payload.status not in ('draft','sent','paid','void'):raise HTTPException(422,'Invalid status')
     with conn() as db:
+        db.execute('BEGIN IMMEDIATE')
         old=detail(db,invoice_id)['status']
         if old in ('paid','void') and payload.status!=old:raise HTTPException(409,'Finalised invoice cannot be changed')
         if old != payload.status:
@@ -170,3 +171,31 @@ def export_invoices_csv():
     return Response(content=content, media_type='text/csv; charset=utf-8',
                     headers={'Content-Disposition':'attachment; filename="invoices.csv"',
                              'Cache-Control':'no-store'})
+
+
+from typing import Literal
+class InvoiceChange(BaseModel):
+    id:int=Field(gt=0,strict=True)
+    expected:Literal['draft','sent','paid','void']
+    next:Literal['draft','sent','paid','void']
+class InvoiceBatch(BaseModel):
+    changes:list[InvoiceChange]=Field(min_length=1,max_length=100)
+
+@app.post('/api/invoices/batch-status')
+def batch_invoice_status(payload:InvoiceBatch):
+    if len({x.id for x in payload.changes})!=len(payload.changes):
+        raise HTTPException(422,'Duplicate invoice ID')
+    with conn() as db:
+        db.execute('BEGIN IMMEDIATE')
+        changed=0
+        for item in payload.changes:
+            row=db.execute('SELECT status FROM invoices WHERE id=?',(item.id,)).fetchone()
+            if not row or row['status']!=item.expected:
+                raise HTTPException(409,'Invoice missing or status changed')
+            if item.next==item.expected:continue
+            if item.expected in ('paid','void'):
+                raise HTTPException(409,'Finalised invoice cannot be changed')
+            db.execute('UPDATE invoices SET status=? WHERE id=?',(item.next,item.id))
+            db.execute('INSERT INTO invoice_events(invoice_id,from_status,to_status) VALUES(?,?,?)',(item.id,item.expected,item.next))
+            changed+=1
+        return {'processed':len(payload.changes),'changed':changed}
