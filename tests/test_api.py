@@ -2,6 +2,19 @@ import os, tempfile, unittest, importlib, sys
 from pathlib import Path
 from fastapi.testclient import TestClient
 class InvoicePilotTest(unittest.TestCase):
+
+    def test_batch_invoice_rollback_and_finalization(self):
+        c=self.client.post('/api/customers',json={'name':'Batch QA','email':'batch@example.invalid'}).json()['id']
+        ids=[self.client.post('/api/invoices',json={'customer_id':c,'lines':[{'description':'Test','quantity':1,'unit_price_cents':100}]}).json()['id'] for _ in range(2)]
+        changes=[{'id':ids[0],'expected':'draft','next':'sent'},{'id':ids[1],'expected':'paid','next':'sent'}]
+        route='/api/invoices/batch-status'
+        self.assertEqual(self.client.post(route,json={'changes':changes}).status_code,409)
+        self.assertEqual(self.client.get(f'/api/invoices/{ids[0]}/events').json(),[])
+        changes[1]['expected']='draft'
+        self.assertEqual(self.client.post(route,json={'changes':changes}).json()['changed'],2)
+        self.assertEqual(self.client.post(route,json={'changes':changes}).status_code,409)
+        self.assertEqual(len(self.client.get(f'/api/invoices/{ids[0]}/events').json()),1)
+
     def test_transaction_rolls_back_on_failure(self):
         """An exception must never leave a partially written transaction."""
         from importlib import import_module
